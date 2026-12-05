@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>HostFollow</AssemblyName>
+    <RootNamespace>HostFollow</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Game install folder. Override with: dotnet build -p:Sts2Dir="D:\...\Slay the Spire 2" -->
+    <Sts2Dir Condition="'$(Sts2Dir)' == ''">D:\hjkh\steamapps\common\Slay the Spire 2</Sts2Dir>
+    <Sts2Data>$(Sts2Dir)\data_sts2_windows_x86_64</Sts2Data>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="sts2" HintPath="$(Sts2Data)\sts2.dll" Private="False" />
+    <Reference Include="GodotSharp" HintPath="$(Sts2Data)\GodotSharp.dll" Private="False" />
+    <Reference Include="0Harmony" HintPath="$(Sts2Data)\0Harmony.dll" Private="False" />
+    <Reference Include="Steamworks.NET" HintPath="$(Sts2Data)\Steamworks.NET.dll" Private="False" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="HostFollow.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Copies HostFollow.dll + HostFollow.json into <game>\mods\HostFollow after building. Disable with -p:DeployToGame=false -->
+  <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' != 'false' And Exists('$(Sts2Dir)')">
+    <MakeDir Directories="$(Sts2Dir)\mods\HostFollow" />
+    <Copy SourceFiles="$(OutDir)HostFollow.dll;$(OutDir)HostFollow.json" DestinationFolder="$(Sts2Dir)\mods\HostFollow" />
+    <Message Importance="high" Text="HostFollow deployed to $(Sts2Dir)\mods\HostFollow" />
+  </Target>
+
+</Project>

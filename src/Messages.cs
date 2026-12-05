@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Multiplayer.Serialization;
+using MegaCrit.Sts2.Core.Multiplayer.Transport;
+using MegaCrit.Sts2.Core.Saves.Runs;
+
+namespace HostFollow;
+
+// Net message type IDs are assigned by sorting all message types; types from non-gameplay mods go to
+// the end, then sort by name. The "Zzz" prefix keeps these after every other mod's messages so that
+// peers without this mod keep identical IDs for everything else. These messages are only ever sent
+// to peers that advertise HostFollow in their handshake.
+
+/// <summary>Host -> client, right after the handshake: the host's full mod load order.</summary>
+public struct ZzzHostFollowModOrderMessage : INetMessage, IPacketSerializable
+{
+    public List<string> ids;
+
+    public List<string> versions;
+
+    public bool ShouldBroadcast => false;
+
+    public NetTransferMode Mode => NetTransferMode.Reliable;
+
+    public LogLevel LogLevel => LogLevel.Info;
+
+    public bool ShouldBuffer => false;
+
+    public void Serialize(PacketWriter writer)
+    {
+        writer.WriteInt(ids.Count);
+        for (int i = 0; i < ids.Count; i++)
+        {
+            writer.WriteString(ids[i]);
+            writer.WriteString(versions[i]);
+        }
+    }
+
+    public void Deserialize(PacketReader reader)
+    {
+        int n = reader.ReadInt();
+        ids = new List<string>(n);
+        versions = new List<string>(n);
+        for (int i = 0; i < n; i++)
+        {
+            ids.Add(reader.ReadString());
+            versions.Add(reader.ReadString());
+        }
+    }
+}
+
+/// <summary>
+/// Host -> client, during the vanilla pre-room sync barrier (sent just before SyncRngMessage):
+/// everything a client needs to pick the same room/encounter/event as the host.
+/// </summary>
+public struct ZzzHostFollowRoomSyncMessage : INetMessage, IPacketSerializable
+{
+    public int currentActIndex;
+
+    public List<SerializableRoomSet> actRooms;
+
+    public SerializableRunOddsSet odds;
+
+    /// <summary>Visited event ids as "CATEGORY|ENTRY".</summary>
+    public List<string> visitedEvents;
+
+    public bool ShouldBroadcast => false;
+
+    public NetTransferMode Mode => NetTransferMode.Reliable;
+
+    public LogLevel LogLevel => LogLevel.Debug;
+
+    public bool ShouldBuffer => true;
+
+    public void Serialize(PacketWriter writer)
+    {
+        writer.WriteInt(currentActIndex);
+        writer.WriteInt(actRooms.Count);
+        foreach (SerializableRoomSet rooms in actRooms)
+        {
+            writer.Write(rooms);
+        }
+        writer.Write(odds);
+        writer.WriteInt(visitedEvents.Count);
+        foreach (string e in visitedEvents)
+        {
+            writer.WriteString(e);
+        }
+    }
+
+    public void Deserialize(PacketReader reader)
+    {
+        currentActIndex = reader.ReadInt();
+        int n = reader.ReadInt();
+        actRooms = new List<SerializableRoomSet>(n);
+        for (int i = 0; i < n; i++)
+        {
+            actRooms.Add(reader.Read<SerializableRoomSet>());
+        }
+        odds = reader.Read<SerializableRunOddsSet>();
+        int m = reader.ReadInt();
+        visitedEvents = new List<string>(m);
+        for (int i = 0; i < m; i++)
+        {
+            visitedEvents.Add(reader.ReadString());
+        }
+    }
+}
