@@ -26,6 +26,10 @@ public static class HfSettings
 
     public static bool RoomSyncAsClient { get; set; } = true;
 
+    public static bool SendModSettings { get; set; } = true;
+
+    public static bool AskSyncModSettings { get; set; } = true;
+
     public static bool DetailedLog { get; set; } = true;
 }
 
@@ -70,6 +74,13 @@ internal static class SettingsText
         Add(nameof(HfSettings.RoomSyncAsClient), "当客户端时：采用主机数据", "As client: adopt host data",
             "收到主机的房间数据后，用它覆盖本地数据，保证和主机进入同一个房间、遇到同样的怪物。",
             "Overwrite local data with the host's so you enter the same room and meet the same monsters.");
+        Add("ModSettingsSection", "Mod 设置同步", "Mod settings sync");
+        Add(nameof(HfSettings.SendModSettings), "当主机时：发送 Mod 设置", "As host: send mod settings",
+            "有人加入时，把 mod_configs 和 ModConfig 文件夹里的 Mod 设置发给装了本 Mod 的客户端（不含 BaseLib 自身的界面设置）。",
+            "When someone joins, send the mod settings in mod_configs and ModConfig to clients running this mod (BaseLib's own UI settings excluded).");
+        Add(nameof(HfSettings.AskSyncModSettings), "当客户端时：设置不同时提示同步", "As client: offer to sync when different",
+            "加入房间时如果主机的 Mod 设置和你的不同，弹窗让你选择要不要同步。同步前会备份你原来的设置。",
+            "When joining, if the host's mod settings differ from yours, ask whether to adopt them. Your files are backed up first.");
         Add("LogSection", "日志", "Logging");
         Add(nameof(HfSettings.DetailedLog), "记录详细的纠正信息", "Log correction details",
             "在游戏日志里记录哪些数据和主机不同、被改成了什么（搜索 [HostFollow]）。",
@@ -186,5 +197,6 @@ internal static class MainMenuBaseLibPatch
     private static void Prefix()
     {
         BaseLibBridge.TryRegister();
+        PokemonBeginRunFix.TryApply();
     }
 }

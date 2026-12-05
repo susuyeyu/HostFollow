@@ -49,12 +49,33 @@ HostFollow 让主机在原版同步屏障里、紧接着 `SyncRngMessage` 之前
 
 ### 3. 设置页面（需要 BaseLib，可选）
 装了 [BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127) 时，游戏的 **设置 → 模组配置** 里会出现 “Host Follow（跟随主机）”，可以单独开关：
-跟随主机的加载顺序、顺序不同时弹窗提示重启、当主机时发送房间数据、当客户端时采用主机数据、记录详细纠正信息。
-设置保存在 `<用户数据目录>/mod_configs/HostFollowBaseLibCompat.cfg`。
+跟随主机的加载顺序、顺序不同时弹窗提示重启、当主机时发送房间数据、当客户端时采用主机数据、
+当主机时发送 Mod 设置、当客户端时提示同步 Mod 设置、记录详细纠正信息。
+设置保存在 `<用户数据目录>/mod_configs/HostFollow.cfg`。
 
 不装 BaseLib 也完全正常，所有功能默认开启。实现方式：`HostFollow.dll` 不引用 BaseLib，
 只有检测到 BaseLib 已加载时才用反射加载同目录的 `HostFollow.BaseLibCompat.dll` 来注册设置页面；
 界面文字由代码直接提供（中文/英文跟随游戏语言），不需要 PCK。
+
+### 4. 兼容修复：宝可梦训练家（PokemonTrainerMod）+ RitsuLib
+PokemonTrainerMod 会把主机的开局设置（难度、名人堂等）附在原版“开始游戏”消息末尾发给客户端。
+主机同时装了 RitsuLib 时，这段附加代码会被跳过（RitsuLib 修改了发送这条消息的函数，JIT 把原本的打包代码内联进去了），
+客户端收不到设置，日志里出现 `The host's settings were missing from the run start`，然后在第一个事件就状态分歧。
+HostFollow 检测到这种情况时会替 PokemonTrainerMod 把设置补发出去（**只需要主机装 HostFollow**），日志里会写
+`appended the host's settings on its behalf`。没装 PokemonTrainerMod 时这个修复不启用。
+
+### 5. 同步主机的 Mod 设置（加入时弹窗，可自选）
+有人加入时，主机把自己的 Mod 设置文件发给装了 HostFollow（v1.0.3 及以上）的客户端：
+- `<用户数据目录>/mod_configs/*.cfg`（使用 BaseLib 设置页面的 Mod，比如宝可梦训练家、Loadout）
+- `<用户数据目录>/ModConfig/*.json`（使用「皮皮配置」的 Mod）
+
+不同步的文件：`BaseLib.cfg`（BaseLib 自己的日志窗口、界面布局等个人设置）、`HostFollow.cfg`（本 Mod 的开关），以及 `_` 开头的文件。
+客户端的设置和主机不同时，弹窗列出不同的 Mod，选「同步」或「不同步」：
+- 同步前把你原来的文件备份到 `<用户数据目录>/hostfollow_backup/<时间>/`，想恢复就把文件拷回去。
+- 使用 BaseLib 设置页面的 Mod 会立即重新读取设置；其它 Mod 可能要重启游戏才生效。
+- 只同步你也装了的 Mod（本地已有这个设置文件，或文件名就是你装的某个 Mod 的 id）。
+
+`<用户数据目录>`：Windows 是 `%APPDATA%\SlayTheSpire2`，Linux 是 `~/.local/share/SlayTheSpire2`，macOS 是 `~/Library/Application Support/SlayTheSpire2`。
 
 ## 限制
 - 已经在战斗中分歧的状态无法修复（游戏没有可用的战斗中途状态注入；原版客户端的“中途重连”也是关闭的）。
@@ -97,6 +118,8 @@ git push origin v1.0.1
 - `src/RoomSync.cs` — 每个房间入口的主机数据同步
 - `src/Messages.cs` — 两个自定义网络消息
 - `src/Ui.cs` — 用游戏自带弹窗显示文字、对端能力检测
+- `src/PokemonBeginRunFix.cs` — PokemonTrainerMod + RitsuLib 兼容修复
+- `src/ModSettingsSync.cs` — 主机 Mod 设置同步和加入时的弹窗
 - `src/Settings.cs` — 开关、设置页面文字、按需加载 BaseLib 附加组件
 - `compat/` — BaseLib 设置页面附加组件（`HostFollow.BaseLibCompat.dll`）
 - `Directory.Build.props` — 游戏路径（两个项目共用）

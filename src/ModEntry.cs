@@ -12,6 +12,8 @@ public static class ModEntry
 
     private static bool _initialized;
 
+    internal static Harmony? Harmony { get; private set; }
+
     public static void Init()
     {
         if (_initialized)
@@ -21,7 +23,9 @@ public static class ModEntry
         _initialized = true;
         try
         {
-            new Harmony("hostfollow.sts2").PatchAll(typeof(ModEntry).Assembly);
+            Harmony = new Harmony("hostfollow.sts2");
+            Harmony.PatchAll(typeof(ModEntry).Assembly);
+            PokemonBeginRunFix.TryApply();
             HfLog.Info("Loaded. Mod-order follow + per-room host sync active.");
             BaseLibBridge.TryRegister();
         }

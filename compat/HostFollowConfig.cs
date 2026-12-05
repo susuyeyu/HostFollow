@@ -36,6 +36,19 @@ public sealed class HostFollowConfig : SimpleModConfig
         set => HfSettings.RoomSyncAsClient = value;
     }
 
+    [ConfigSection("ModSettingsSection")]
+    public static bool SendModSettings
+    {
+        get => HfSettings.SendModSettings;
+        set => HfSettings.SendModSettings = value;
+    }
+
+    public static bool AskSyncModSettings
+    {
+        get => HfSettings.AskSyncModSettings;
+        set => HfSettings.AskSyncModSettings = value;
+    }
+
     [ConfigSection("LogSection")]
     public static bool DetailedLog
     {

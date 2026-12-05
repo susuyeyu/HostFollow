@@ -106,3 +106,44 @@ public struct ZzzHostFollowRoomSyncMessage : INetMessage, IPacketSerializable
         }
     }
 }
+
+/// <summary>
+/// Host -> client, right after the handshake: the host's mod settings files (relative name + text).
+/// Its full name sorts after the other HostFollow messages, so adding it kept their IDs unchanged.
+/// </summary>
+public struct ZzzHostFollowSettingsMessage : INetMessage, IPacketSerializable
+{
+    public List<string> names;
+
+    public List<string> contents;
+
+    public bool ShouldBroadcast => false;
+
+    public NetTransferMode Mode => NetTransferMode.Reliable;
+
+    public LogLevel LogLevel => LogLevel.Info;
+
+    public bool ShouldBuffer => false;
+
+    public void Serialize(PacketWriter writer)
+    {
+        writer.WriteInt(names.Count);
+        for (int i = 0; i < names.Count; i++)
+        {
+            writer.WriteString(names[i]);
+            writer.WriteString(contents[i]);
+        }
+    }
+
+    public void Deserialize(PacketReader reader)
+    {
+        int n = reader.ReadInt();
+        names = new List<string>(n);
+        contents = new List<string>(n);
+        for (int i = 0; i < n; i++)
+        {
+            names.Add(reader.ReadString());
+            contents.Add(reader.ReadString());
+        }
+    }
+}

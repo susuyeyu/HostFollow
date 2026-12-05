@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using HarmonyLib;
@@ -84,6 +85,30 @@ internal static class PeerCaps
             return false;
         }
         return Contains(info.Value.otherMods) || Contains(info.Value.gameplayAffectingMods);
+    }
+
+    /// <summary>HostFollow version a peer advertises in its handshake ("HostFollow-1.0.3"), or null.</summary>
+    public static Version? HostFollowVersion(PeerVersionInfo? info)
+    {
+        if (info == null)
+        {
+            return null;
+        }
+        IEnumerable<string> all = (info.Value.otherMods ?? new List<string>()).Concat(info.Value.gameplayAffectingMods ?? new List<string>());
+        foreach (string key in all)
+        {
+            if (key.StartsWith(ModEntry.ModId + "-", StringComparison.Ordinal))
+            {
+                string v = key.Substring(ModEntry.ModId.Length + 1).TrimStart('v', 'V');
+                int dash = v.IndexOfAny(new[] { '-', '+' });
+                if (dash >= 0)
+                {
+                    v = v.Substring(0, dash);
+                }
+                return Version.TryParse(v, out Version? parsed) ? parsed : null;
+            }
+        }
+        return null;
     }
 
     private static bool Contains(List<string>? list)

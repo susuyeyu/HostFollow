@@ -48,6 +48,8 @@ internal static class ModOrderSync
 
     private static bool _promptOpen;
 
+    public static bool PromptOpen => _promptOpen;
+
     private static bool _autoJoinConsumed;
 
     private static bool _settingsChangedThisSession;
