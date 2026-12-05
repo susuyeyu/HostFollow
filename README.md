@@ -4,7 +4,7 @@
 
 ## 下载与安装（普通玩家看这里）
 
-1. 下载 **[HostFollow-v1.0.0.zip](https://github.com/susuyeyu/HostFollow/raw/main/release/HostFollow-v1.0.0.zip)**。
+1. 到 **[Releases 页面](https://github.com/susuyeyu/HostFollow/releases/latest)** 下载 `HostFollow-vX.Y.Z.zip`。
 2. 打开游戏目录：在 Steam 库里右键 Slay the Spire 2 → 管理 → 浏览本地文件。
 3. 没有 `mods` 文件夹就新建一个，然后把压缩包里的 `HostFollow` 文件夹整个放进去：
    ```
@@ -47,8 +47,31 @@ HostFollow 让主机在原版同步屏障里、紧接着 `SyncRngMessage` 之前
 ```
 dotnet build -c Release
 ```
-默认游戏路径在 `HostFollow.csproj` 的 `Sts2Dir`，构建后会自动复制到 `<游戏>\mods\HostFollow`。
+编译不需要安装游戏：`lib/sts2.dll` 是用 JetBrains Refasmer 从游戏 `sts2.dll` 生成的**引用程序集**（只有公开的类型和方法签名，所有代码都已去掉），
+GodotSharp 4.5.1 和 Harmony 2.4.2 来自 NuGet，版本与游戏自带的一致。
+
+如果本机装了游戏（路径见 `HostFollow.csproj` 的 `Sts2Dir`），构建后会自动复制到 `<游戏>\mods\HostFollow`。
 可以用 `-p:Sts2Dir="..."` 改路径，`-p:DeployToGame=false` 关闭自动复制。
+
+### 游戏更新后重新生成 lib/sts2.dll
+```
+dotnet tool install -g JetBrains.Refasmer.CliTool
+refasmer -p --omit-non-api-members=true -o lib/sts2.dll "<游戏目录>\data_sts2_windows_x86_64\sts2.dll"
+```
+
+## 自动发版（CI/CD）
+`.github/workflows/release.yml`：
+- 推送到 `main` 或提 PR：自动编译检查，产物可在 Actions 页面下载。
+- 推送 `v` 开头的标签：自动编译、把版本号写进 `HostFollow.json`、打包，并发布 GitHub Release，附带两个文件：
+  - `HostFollow-vX.Y.Z.zip`：玩家安装包
+  - `HostFollow-workshop-vX.Y.Z.zip`：创意工坊上传包
+- 带 `-` 的标签（如 `v1.1.0-beta.1`）会发布为预发布版。
+
+发一个新版本：
+```
+git tag v1.0.1
+git push origin v1.0.1
+```
 
 ## 文件
 - `src/ModOrderSync.cs` — 加载顺序对比、改写 settings、重启并重新加入

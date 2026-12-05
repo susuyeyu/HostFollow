@@ -15,11 +15,18 @@
     <Sts2Data>$(Sts2Dir)\data_sts2_windows_x86_64</Sts2Data>
   </PropertyGroup>
 
+  <!--
+    Build references (identical locally and in CI, no game install needed):
+      lib/sts2.dll  - reference assembly made from the game's sts2.dll with JetBrains Refasmer
+                      (public signatures only, all method bodies stripped). Regenerate after game updates:
+                      see README "重新生成 lib/sts2.dll"
+      GodotSharp / Lib.Harmony - same versions the game ships (Godot 4.5.1, Harmony 2.4.2), from NuGet.
+    Nothing is copied to the output: the game provides all of these at runtime.
+  -->
   <ItemGroup>
-    <Reference Include="sts2" HintPath="$(Sts2Data)\sts2.dll" Private="False" />
-    <Reference Include="GodotSharp" HintPath="$(Sts2Data)\GodotSharp.dll" Private="False" />
-    <Reference Include="0Harmony" HintPath="$(Sts2Data)\0Harmony.dll" Private="False" />
-    <Reference Include="Steamworks.NET" HintPath="$(Sts2Data)\Steamworks.NET.dll" Private="False" />
+    <Reference Include="sts2" HintPath="lib\sts2.dll" Private="False" />
+    <PackageReference Include="GodotSharp" Version="4.5.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

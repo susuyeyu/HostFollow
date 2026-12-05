@@ -1,0 +1,96 @@
+name: Build & Release
+
+# 推送到 main / PR：只编译检查，产物在 Actions 页面下载。
+# 推送 v* 标签（如 v1.0.1）：编译 → 把版本号写进 HostFollow.json → 打包 → 自动发布 GitHub Release。
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v$(jq -r .version HostFollow.json)-dev.${GITHUB_RUN_NUMBER}"
+          fi
+          VER="${TAG#v}"
+          if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Tag $TAG is not a semantic version like v1.2.3"; exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Version: $VER"
+
+      - name: Stamp version into manifest
+        run: |
+          jq --arg v "${{ steps.ver.outputs.version }}" '.version = $v' HostFollow.json > HostFollow.json.tmp
+          mv HostFollow.json.tmp HostFollow.json
+          cat HostFollow.json
+
+      - name: Build
+        run: dotnet build HostFollow.csproj -c Release -p:DeployToGame=false -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Package
+        run: |
+          set -e
+          VER="${{ steps.ver.outputs.tag }}"
+          OUT=bin/Release/net9.0
+          rm -rf dist && mkdir -p dist/player/HostFollow dist/workshop
+
+          # 玩家安装包：解压后把 HostFollow 文件夹放进 <游戏>/mods
+          cp "$OUT/HostFollow.dll" "$OUT/HostFollow.json" dist/player/HostFollow/
+          sed "s/{VERSION}/$VER/g" packaging/安装说明.txt > dist/player/安装说明.txt
+          (cd dist/player && zip -r -X "../HostFollow-$VER.zip" .)
+
+          # 创意工坊上传包：配合 megacrit/sts2-mod-uploader 使用
+          cp -r workshop_upload dist/workshop/workshop_upload
+          rm -rf dist/workshop/workshop_upload/content
+          mkdir -p dist/workshop/workshop_upload/content
+          cp "$OUT/HostFollow.dll" "$OUT/HostFollow.json" dist/workshop/workshop_upload/content/
+          jq --arg n "$VER" '.changeNote = ("Release " + $n)' workshop_upload/workshop.json > dist/workshop/workshop_upload/workshop.json
+          (cd dist/workshop && zip -r -X "../HostFollow-workshop-$VER.zip" workshop_upload)
+
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HostFollow-${{ steps.ver.outputs.tag }}
+          path: dist/*.zip
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          cat > notes.md <<EOF
+          ## 下载
+          - **HostFollow-$TAG.zip**：普通玩家下载这个。解压后把 \`HostFollow\` 文件夹放进 \`<游戏目录>\\mods\\\`，主机和所有客户端都要装。
+          - **HostFollow-workshop-$TAG.zip**：创意工坊上传包（配合 [sts2-mod-uploader](https://github.com/megacrit/sts2-mod-uploader) 使用）。
+
+          ## 功能
+          - 跟随主机的 Mod 加载顺序：顺序不同时自动改成和主机一致，并提供"重启并重新加入"。
+          - 每进一个房间都同步主机的战斗/事件/Boss/先古之民列表、问号房概率和已见过的事件，大家遇到同样的怪物。
+
+          适用游戏版本：v0.114.0
+          EOF
+          PRE=""
+          [[ "$TAG" == *-* ]] && PRE="--prerelease"
+          gh release create "$TAG" dist/*.zip --title "HostFollow $TAG" --notes-file notes.md --generate-notes $PRE

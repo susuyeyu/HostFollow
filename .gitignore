@@ -4,4 +4,3 @@ obj/
 .vs/
 workshop_upload/mod_id.txt
 workshop_upload/mod-uploader.log
-!release/*.zip
