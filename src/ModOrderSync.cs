@@ -297,11 +297,27 @@ internal static class ModOrderSync
 
         string exe = OS.GetExecutablePath();
         HfLog.Info($"Restarting: {exe} {string.Join(" ", args)}");
-        int pid = OS.CreateProcess(exe, args.ToArray());
+        // Works on Windows, Linux (native and Proton) and macOS (exe is SlayTheSpire2.app/Contents/MacOS/...).
+        // The child inherits Steam's environment (SteamAppId etc.), so Steamworks initialises normally.
+        int pid = -1;
+        try
+        {
+            pid = OS.CreateProcess(exe, args.ToArray());
+        }
+        catch (Exception e)
+        {
+            HfLog.Warn("CreateProcess threw: " + e.Message);
+        }
         if (pid <= 0)
         {
-            HfLog.Error("Failed to start a new game process; please restart manually.");
-            return;
+            // Fallback: let Steam start the game. Steam asks the user to confirm launch arguments.
+            string url = "steam://run/2868840//" + Uri.EscapeDataString(string.Join(" ", BuildRejoinArgs() ?? new List<string>())) + "/";
+            HfLog.Warn($"Direct relaunch failed on {OS.GetName()}; launching through Steam: {url}");
+            if (OS.ShellOpen(url) != Error.Ok)
+            {
+                HfLog.Error("Failed to restart the game; please restart manually.");
+                return;
+            }
         }
         NGame.Instance?.Quit();
     }

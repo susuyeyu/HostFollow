@@ -1,13 +1,30 @@
 Host Follow（跟随主机） {VERSION}  —  杀戮尖塔2 联机辅助 Mod（游戏版本 v0.114.0）
+支持系统：Windows / Linux（原生或 Proton）/ macOS，三个系统用同一个文件。
 
-【安装】
-1. 打开游戏目录（Steam 库里右键 Slay the Spire 2 → 管理 → 浏览本地文件）。
-2. 如果没有 mods 文件夹，就新建一个。
-3. 把压缩包里的 "HostFollow" 文件夹整个放进 mods 里，最终路径是：
-      Slay the Spire 2\mods\HostFollow\HostFollow.dll
-      Slay the Spire 2\mods\HostFollow\HostFollow.json
-4. 启动游戏。第一次用 Mod 时游戏会询问是否启用 Mod，选择启用。
-5. 主机和所有客户端都要安装。
+【安装】主机和所有客户端都要安装
+把压缩包里的 "HostFollow" 文件夹整个放进游戏的 mods 文件夹（没有就新建一个）。
+放好后应该是 mods/HostFollow/HostFollow.dll 和 mods/HostFollow/HostFollow.json。
+
+  Windows
+    Steam 库里右键 Slay the Spire 2 → 管理 → 浏览本地文件，在打开的文件夹里放：
+      Slay the Spire 2\mods\HostFollow\
+
+  Linux
+    默认位置（Steam 库在别处就换成你的库路径）：
+      ~/.steam/steam/steamapps/common/Slay the Spire 2/mods/HostFollow/
+    注意 Linux 区分大小写，文件夹必须叫小写的 mods。
+    用 Proton 运行 Windows 版时位置也一样。
+
+  macOS
+    mods 文件夹在 app 包里面：Steam 里浏览本地文件 → 右键 SlayTheSpire2.app →「显示包内容」→ Contents → MacOS，在这里放：
+      SlayTheSpire2.app/Contents/MacOS/mods/HostFollow/
+    默认完整路径：
+      ~/Library/Application Support/Steam/steamapps/common/Slay the Spire 2/SlayTheSpire2.app/Contents/MacOS/mods/HostFollow/
+    也可以在终端里先建好文件夹：
+      mkdir -p "$HOME/Library/Application Support/Steam/steamapps/common/Slay the Spire 2/SlayTheSpire2.app/Contents/MacOS/mods"
+
+启动游戏，第一次用 Mod 时游戏会询问是否启用 Mod，选择启用。
+订阅创意工坊版本的话，三个系统都由 Steam 自动安装，不需要手动放文件。
 
 【功能】
 1. 跟随主机的 Mod 加载顺序：加入主机时自动对比，顺序不同就改成和主机一样，
@@ -17,18 +34,20 @@ Host Follow（跟随主机） {VERSION}  —  杀戮尖塔2 联机辅助 Mod（�
    每次纠正都会写进游戏日志，搜索 [HostFollow] 可以看到。
 
 【卸载】
-删除 mods\HostFollow 文件夹即可。
+删除 mods/HostFollow 文件夹即可。
 
 【注意】
 - 战斗打到一半已经分歧的情况修不了，本 Mod 的作用是在每个房间入口防止分歧。
-- 如果同时订阅了创意工坊版本，请删除本地的 mods\HostFollow，避免重复。
+- 如果同时订阅了创意工坊版本，请删除本地的 mods/HostFollow，避免重复。
 
 源码：https://github.com/susuyeyu/HostFollow
 
 ------------------------------------------------------------
 Host Follow {VERSION} — Slay the Spire 2 multiplayer helper (game v0.114.0)
+Works on Windows, Linux (native or Proton) and macOS with the same files.
 
-Install: put the "HostFollow" folder into "<game folder>\mods\" so you get
-mods\HostFollow\HostFollow.dll and HostFollow.json. Enable mods when the game asks.
-Host and all clients should install it.
-Uninstall: delete mods\HostFollow.
+Install (host and all clients): put the "HostFollow" folder into the game's "mods" folder:
+  Windows: <game folder>\mods\HostFollow\
+  Linux:   ~/.steam/steam/steamapps/common/Slay the Spire 2/mods/HostFollow/   (lowercase "mods")
+  macOS:   <game folder>/SlayTheSpire2.app/Contents/MacOS/mods/HostFollow/   (right-click the app → Show Package Contents)
+Enable mods when the game asks. Uninstall: delete mods/HostFollow.

@@ -2,19 +2,27 @@
 
 联机辅助 Mod，**主机和客户端都要装**（只有客户端装也能用第 1 项的部分功能）。
 
+**支持系统：Windows、Linux（原生或 Proton）、macOS。** Mod 是纯 .NET DLL，三个系统用同一个文件，Mod 本身不限制不同系统的玩家一起联机。
+
 ## 下载与安装（普通玩家看这里）
 
 1. 到 **[Releases 页面](https://github.com/susuyeyu/HostFollow/releases/latest)** 下载 `HostFollow-vX.Y.Z.zip`。
-2. 打开游戏目录：在 Steam 库里右键 Slay the Spire 2 → 管理 → 浏览本地文件。
-3. 没有 `mods` 文件夹就新建一个，然后把压缩包里的 `HostFollow` 文件夹整个放进去：
-   ```
-   Slay the Spire 2\mods\HostFollow\HostFollow.dll
-   Slay the Spire 2\mods\HostFollow\HostFollow.json
-   ```
-4. 启动游戏，游戏询问是否启用 Mod 时选择启用。
-5. 卸载：删除 `mods\HostFollow` 文件夹。
+2. 把压缩包里的 `HostFollow` 文件夹整个放进游戏的 `mods` 文件夹（没有就新建）：
 
-> 如果同时订阅了创意工坊版本，请删除本地的 `mods\HostFollow`，避免重复。
+   | 系统 | 放到这里 |
+   |---|---|
+   | Windows | `<游戏目录>\mods\HostFollow\`（Steam 里右键游戏 → 管理 → 浏览本地文件） |
+   | Linux | `~/.steam/steam/steamapps/common/Slay the Spire 2/mods/HostFollow/`（**必须是小写 `mods`**；Proton 也一样） |
+   | macOS | `<游戏目录>/SlayTheSpire2.app/Contents/MacOS/mods/HostFollow/`（右键 SlayTheSpire2.app →「显示包内容」） |
+
+   macOS 也可以在终端里先建好文件夹：
+   ```
+   mkdir -p "$HOME/Library/Application Support/Steam/steamapps/common/Slay the Spire 2/SlayTheSpire2.app/Contents/MacOS/mods"
+   ```
+3. 启动游戏，游戏询问是否启用 Mod 时选择启用。
+4. 卸载：删除 `mods/HostFollow` 文件夹。
+
+> 订阅创意工坊版本时，三个系统都由 Steam 自动安装。同时装了本地版的话，请删除本地的 `mods/HostFollow`，避免重复。
 
 ## 功能
 
@@ -50,7 +58,7 @@ dotnet build -c Release
 编译不需要安装游戏：`lib/sts2.dll` 是用 JetBrains Refasmer 从游戏 `sts2.dll` 生成的**引用程序集**（只有公开的类型和方法签名，所有代码都已去掉），
 GodotSharp 4.5.1 和 Harmony 2.4.2 来自 NuGet，版本与游戏自带的一致。
 
-如果本机装了游戏（路径见 `HostFollow.csproj` 的 `Sts2Dir`），构建后会自动复制到 `<游戏>\mods\HostFollow`。
+在 Windows、Linux、macOS 上都能编译（需要 .NET 9 SDK）。如果本机装了游戏，构建后会自动复制到对应系统的 mods 文件夹：Windows/Linux 是 `<游戏>/mods/HostFollow`，macOS 是 `<游戏>/SlayTheSpire2.app/Contents/MacOS/mods/HostFollow`（默认游戏路径见 `HostFollow.csproj` 的 `Sts2Dir`）。
 可以用 `-p:Sts2Dir="..."` 改路径，`-p:DeployToGame=false` 关闭自动复制。
 
 ### 游戏更新后重新生成 lib/sts2.dll
@@ -61,7 +69,7 @@ refasmer -p --omit-non-api-members=true -o lib/sts2.dll "<游戏目录>\data_sts
 
 ## 自动发版（CI/CD）
 `.github/workflows/release.yml`：
-- 推送到 `main` 或提 PR：自动编译检查，产物可在 Actions 页面下载。
+- 推送到 `main` 或提 PR：在 Windows、Linux、macOS 上各编译一遍检查，产物可在 Actions 页面下载。
 - 推送 `v` 开头的标签：自动编译、把版本号写进 `HostFollow.json`、打包，并发布 GitHub Release，附带两个文件：
   - `HostFollow-vX.Y.Z.zip`：玩家安装包
   - `HostFollow-workshop-vX.Y.Z.zip`：创意工坊上传包

@@ -1,7 +1,8 @@
 name: Build & Release
 
-# 推送到 main / PR：只编译检查，产物在 Actions 页面下载。
-# 推送 v* 标签（如 v1.0.1）：编译 → 把版本号写进 HostFollow.json → 打包 → 自动发布 GitHub Release。
+# 推送到 main / PR：在 Windows、Linux、macOS 上都编译一遍检查，产物在 Actions 页面下载。
+# 推送 v* 标签（如 v1.0.1）：额外把版本号写进 HostFollow.json → 打包 → 自动发布 GitHub Release。
+# Mod 是纯 .NET DLL，同一个文件在三个系统上通用，所以只打一个包。
 on:
   push:
     branches: [main]
@@ -13,7 +14,29 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  build-check:
+    name: Build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Build
+        run: dotnet build HostFollow.csproj -c Release -p:DeployToGame=false
+      - name: Check output is platform-neutral (AnyCPU, no native code)
+        shell: bash
+        run: |
+          test -f bin/Release/net9.0/HostFollow.dll
+          test -f bin/Release/net9.0/HostFollow.json
+          if grep -aq "DllImport" bin/Release/net9.0/HostFollow.dll; then echo "::error::native interop found"; exit 1; fi
+
+  package:
+    needs: build-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -80,17 +103,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
-          cat > notes.md <<EOF
+          cat > notes.md <<'EOF'
           ## 下载
-          - **HostFollow-$TAG.zip**：普通玩家下载这个。解压后把 \`HostFollow\` 文件夹放进 \`<游戏目录>\\mods\\\`，主机和所有客户端都要装。
-          - **HostFollow-workshop-$TAG.zip**：创意工坊上传包（配合 [sts2-mod-uploader](https://github.com/megacrit/sts2-mod-uploader) 使用）。
+          - **HostFollow-__TAG__.zip**：普通玩家下载这个，**Windows / Linux / macOS 通用**，主机和所有客户端都要装。解压后把 `HostFollow` 文件夹放进游戏的 `mods` 文件夹（没有就新建）：
+            - Windows：`<游戏目录>\mods\`
+            - Linux：`~/.steam/steam/steamapps/common/Slay the Spire 2/mods/`（必须是小写 `mods`）
+            - macOS：`<游戏目录>/SlayTheSpire2.app/Contents/MacOS/mods/`（右键 SlayTheSpire2.app →「显示包内容」）
+          - **HostFollow-workshop-__TAG__.zip**：创意工坊上传包（配合 [sts2-mod-uploader](https://github.com/megacrit/sts2-mod-uploader) 使用）。订阅工坊版本则三个系统都由 Steam 自动安装。
 
           ## 功能
           - 跟随主机的 Mod 加载顺序：顺序不同时自动改成和主机一致，并提供"重启并重新加入"。
           - 每进一个房间都同步主机的战斗/事件/Boss/先古之民列表、问号房概率和已见过的事件，大家遇到同样的怪物。
 
-          适用游戏版本：v0.114.0
+          适用游戏版本：v0.114.0　｜　支持系统：Windows、Linux（原生或 Proton）、macOS
           EOF
+          sed -i "s/__TAG__/$TAG/g" notes.md
           PRE=""
           [[ "$TAG" == *-* ]] && PRE="--prerelease"
           gh release create "$TAG" dist/*.zip --title "HostFollow $TAG" --notes-file notes.md --generate-notes $PRE

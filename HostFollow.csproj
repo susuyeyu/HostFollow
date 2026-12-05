@@ -10,9 +10,14 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
-    <!-- Game install folder. Override with: dotnet build -p:Sts2Dir="D:\...\Slay the Spire 2" -->
-    <Sts2Dir Condition="'$(Sts2Dir)' == ''">D:\hjkh\steamapps\common\Slay the Spire 2</Sts2Dir>
-    <Sts2Data>$(Sts2Dir)\data_sts2_windows_x86_64</Sts2Data>
+    <!-- Game install folder (only used to auto-copy the build into the game's mods folder).
+         Override with: dotnet build -p:Sts2Dir="/path/to/Slay the Spire 2" -->
+    <Sts2Dir Condition="'$(Sts2Dir)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">D:\hjkh\steamapps\common\Slay the Spire 2</Sts2Dir>
+    <Sts2Dir Condition="'$(Sts2Dir)' == '' And $([MSBuild]::IsOSPlatform('Linux'))">$(HOME)/.steam/steam/steamapps/common/Slay the Spire 2</Sts2Dir>
+    <Sts2Dir Condition="'$(Sts2Dir)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">$(HOME)/Library/Application Support/Steam/steamapps/common/Slay the Spire 2</Sts2Dir>
+    <!-- The game loads mods from "<folder of the executable>/mods": on macOS that is inside the app bundle. -->
+    <Sts2ModsDir Condition="'$(Sts2ModsDir)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">$(Sts2Dir)/SlayTheSpire2.app/Contents/MacOS/mods</Sts2ModsDir>
+    <Sts2ModsDir Condition="'$(Sts2ModsDir)' == ''">$(Sts2Dir)/mods</Sts2ModsDir>
   </PropertyGroup>
 
   <!--
@@ -24,7 +29,7 @@
     Nothing is copied to the output: the game provides all of these at runtime.
   -->
   <ItemGroup>
-    <Reference Include="sts2" HintPath="lib\sts2.dll" Private="False" />
+    <Reference Include="sts2" HintPath="lib/sts2.dll" Private="False" />
     <PackageReference Include="GodotSharp" Version="4.5.1" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
@@ -33,11 +38,12 @@
     <None Include="HostFollow.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- Copies HostFollow.dll + HostFollow.json into <game>\mods\HostFollow after building. Disable with -p:DeployToGame=false -->
+  <!-- Copies HostFollow.dll + HostFollow.json into <mods>/HostFollow after building (Windows / Linux / macOS).
+       Disable with -p:DeployToGame=false -->
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' != 'false' And Exists('$(Sts2Dir)')">
-    <MakeDir Directories="$(Sts2Dir)\mods\HostFollow" />
-    <Copy SourceFiles="$(OutDir)HostFollow.dll;$(OutDir)HostFollow.json" DestinationFolder="$(Sts2Dir)\mods\HostFollow" />
-    <Message Importance="high" Text="HostFollow deployed to $(Sts2Dir)\mods\HostFollow" />
+    <MakeDir Directories="$(Sts2ModsDir)/HostFollow" />
+    <Copy SourceFiles="$(OutDir)HostFollow.dll;$(OutDir)HostFollow.json" DestinationFolder="$(Sts2ModsDir)/HostFollow" />
+    <Message Importance="high" Text="HostFollow deployed to $(Sts2ModsDir)/HostFollow" />
   </Target>
 
 </Project>
