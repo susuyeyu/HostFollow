@@ -147,3 +147,54 @@ public struct ZzzHostFollowSettingsMessage : INetMessage, IPacketSerializable
         }
     }
 }
+
+/// <summary>
+/// Host -> client, at the same pre-room barrier as <see cref="ZzzHostFollowRoomSyncMessage"/> (sent right after it):
+/// the host's next reward-set and player-choice IDs per player slot. These are part of the combat checksum; if a
+/// client ever processes one reward/choice more or less than the host (e.g. after debug room jumps), the next
+/// checksum fails. Full name sorts after the other HostFollow messages, so older message IDs are unchanged.
+/// </summary>
+public struct ZzzHostFollowSyncMarkersMessage : INetMessage, IPacketSerializable
+{
+    public List<int> rewardIds;
+
+    public List<uint> choiceIds;
+
+    public bool ShouldBroadcast => false;
+
+    public NetTransferMode Mode => NetTransferMode.Reliable;
+
+    public LogLevel LogLevel => LogLevel.Debug;
+
+    public bool ShouldBuffer => true;
+
+    public void Serialize(PacketWriter writer)
+    {
+        writer.WriteInt(rewardIds.Count);
+        foreach (int id in rewardIds)
+        {
+            writer.WriteInt(id);
+        }
+        writer.WriteInt(choiceIds.Count);
+        foreach (uint id in choiceIds)
+        {
+            writer.WriteUInt(id);
+        }
+    }
+
+    public void Deserialize(PacketReader reader)
+    {
+        int n = reader.ReadInt();
+        rewardIds = new List<int>(n);
+        for (int i = 0; i < n; i++)
+        {
+            rewardIds.Add(reader.ReadInt());
+        }
+        int m = reader.ReadInt();
+        choiceIds = new List<uint>(m);
+        for (int i = 0; i < m; i++)
+        {
+            choiceIds.Add(reader.ReadUInt());
+        }
+    }
+}

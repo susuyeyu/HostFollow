@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
@@ -48,15 +51,35 @@ internal static class RoomSync
             return;
         }
         ZzzHostFollowRoomSyncMessage? msg = null;
+        ZzzHostFollowSyncMarkersMessage? markers = null;
         foreach (ulong peer in lobby.PlayerIds)
         {
-            if (peer == net.NetId || !PeerCaps.HasHostFollow(host.GetVersionInfoForPeer(peer)))
+            PeerVersionInfo? info = host.GetVersionInfoForPeer(peer);
+            if (peer == net.NetId || !PeerCaps.HasHostFollow(info))
             {
                 continue;
             }
             msg ??= Build(state);
             net.SendMessage(msg.Value, peer);
+            Version? v = PeerCaps.HostFollowVersion(info);
+            if (v != null && v >= MarkersMinVersion)
+            {
+                markers ??= BuildMarkers();
+                net.SendMessage(markers.Value, peer);
+            }
         }
+    }
+
+    /// <summary>First HostFollow version that understands <see cref="ZzzHostFollowSyncMarkersMessage"/>.</summary>
+    private static readonly Version MarkersMinVersion = new Version(1, 0, 4);
+
+    private static ZzzHostFollowSyncMarkersMessage BuildMarkers()
+    {
+        return new ZzzHostFollowSyncMarkersMessage
+        {
+            rewardIds = RunManager.Instance.RewardsSetSynchronizer.GetNextRewardIds().ToList(),
+            choiceIds = RunManager.Instance.PlayerChoiceSynchronizer.ChoiceIds.ToList()
+        };
     }
 
     private static ZzzHostFollowRoomSyncMessage Build(RunState state)
@@ -82,13 +105,62 @@ internal static class RoomSync
         _clientNet = net;
         _clientRunState = state;
         net.RegisterMessageHandler<ZzzHostFollowRoomSyncMessage>(OnRoomSync);
+        net.RegisterMessageHandler<ZzzHostFollowSyncMarkersMessage>(OnMarkers);
     }
 
     public static void Detach()
     {
         _clientNet?.UnregisterMessageHandler<ZzzHostFollowRoomSyncMessage>(OnRoomSync);
+        _clientNet?.UnregisterMessageHandler<ZzzHostFollowSyncMarkersMessage>(OnMarkers);
         _clientNet = null;
         _clientRunState = null;
+    }
+
+    private static readonly MethodInfo? GetRewardStateForPlayer =
+        AccessTools.Method(typeof(RewardsSetSynchronizer), "GetRewardStateForPlayer");
+
+    private static void OnMarkers(ZzzHostFollowSyncMarkersMessage msg, ulong senderId)
+    {
+        RunState? state = _clientRunState;
+        if (state == null || !HfSettings.RoomSyncAsClient)
+        {
+            return;
+        }
+        try
+        {
+            List<string> fixes = new List<string>();
+            RewardsSetSynchronizer rewards = RunManager.Instance.RewardsSetSynchronizer;
+            List<int> localRewards = rewards.GetNextRewardIds().ToList();
+            if (!localRewards.SequenceEqual(msg.rewardIds))
+            {
+                // Make sure a reward state exists for every player slot the host reports, then fast-forward.
+                if (GetRewardStateForPlayer != null)
+                {
+                    foreach (Player p in state.Players.Take(msg.rewardIds.Count))
+                    {
+                        GetRewardStateForPlayer.Invoke(rewards, new object[] { p });
+                    }
+                }
+                int n = Math.Min(msg.rewardIds.Count, rewards.GetNextRewardIds().Count());
+                rewards.FastForwardRewardIds(msg.rewardIds.Take(n).ToList());
+                fixes.Add($"reward IDs [{string.Join(",", localRewards)}] -> [{string.Join(",", msg.rewardIds)}]");
+            }
+            PlayerChoiceSynchronizer choices = RunManager.Instance.PlayerChoiceSynchronizer;
+            List<uint> localChoices = choices.ChoiceIds.ToList();
+            if (!localChoices.SequenceEqual(msg.choiceIds))
+            {
+                choices.FastForwardChoiceIds(msg.choiceIds.ToList());
+                fixes.Add($"choice IDs [{string.Join(",", localChoices)}] -> [{string.Join(",", msg.choiceIds)}]");
+            }
+            if (fixes.Count > 0)
+            {
+                HfLog.Warn("Sync counters differed from host before entering room; now following host: " + string.Join("; ", fixes));
+            }
+        }
+        catch (Exception e)
+        {
+            HfLog.Error("Failed to apply host sync counters: " + e);
+        }
     }
 
     private static void OnRoomSync(ZzzHostFollowRoomSyncMessage msg, ulong senderId)
