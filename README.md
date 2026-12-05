@@ -2,6 +2,20 @@
 
 联机辅助 Mod，**主机和客户端都要装**（只有客户端装也能用第 1 项的部分功能）。
 
+## 下载与安装（普通玩家看这里）
+
+1. 下载 **[HostFollow-v1.0.0.zip](https://github.com/susuyeyu/Dake-api/raw/main/release/HostFollow-v1.0.0.zip)**。
+2. 打开游戏目录：在 Steam 库里右键 Slay the Spire 2 → 管理 → 浏览本地文件。
+3. 没有 `mods` 文件夹就新建一个，然后把压缩包里的 `HostFollow` 文件夹整个放进去：
+   ```
+   Slay the Spire 2\mods\HostFollow\HostFollow.dll
+   Slay the Spire 2\mods\HostFollow\HostFollow.json
+   ```
+4. 启动游戏，游戏询问是否启用 Mod 时选择启用。
+5. 卸载：删除 `mods\HostFollow` 文件夹。
+
+> 如果同时订阅了创意工坊版本，请删除本地的 `mods\HostFollow`，避免重复。
+
 ## 功能
 
 ### 1. 跟随主机的 Mod 加载顺序
