@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Optional add-on that shows HostFollow's settings in BaseLib's mod config screen.
+    HostFollow.dll never references BaseLib; it loads this DLL by reflection only when BaseLib is installed,
+    so players without BaseLib are unaffected.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>HostFollow.BaseLibCompat</AssemblyName>
+    <RootNamespace>HostFollow.BaseLibCompat</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../HostFollow.csproj" Private="False" />
+    <Reference Include="sts2" HintPath="../lib/sts2.dll" Private="False" />
+    <PackageReference Include="GodotSharp" Version="4.5.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Alchyr.Sts2.BaseLib" Version="3.4.9" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- HostFollow.csproj deploys itself; add this DLL next to it. -->
+  <Target Name="DeployCompatToGame" AfterTargets="Build" Condition="'$(DeployToGame)' != 'false' And '$(Sts2ModsDir)' != '' And Exists('$(Sts2ModsDir)/HostFollow')">
+    <Copy SourceFiles="$(OutDir)HostFollow.BaseLibCompat.dll" DestinationFolder="$(Sts2ModsDir)/HostFollow" />
+    <Message Importance="high" Text="HostFollow.BaseLibCompat deployed to $(Sts2ModsDir)/HostFollow" />
+  </Target>
+
+</Project>

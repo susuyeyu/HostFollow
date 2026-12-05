@@ -10,14 +10,6 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
-    <!-- Game install folder (only used to auto-copy the build into the game's mods folder).
-         Override with: dotnet build -p:Sts2Dir="/path/to/Slay the Spire 2" -->
-    <Sts2Dir Condition="'$(Sts2Dir)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">D:\hjkh\steamapps\common\Slay the Spire 2</Sts2Dir>
-    <Sts2Dir Condition="'$(Sts2Dir)' == '' And $([MSBuild]::IsOSPlatform('Linux'))">$(HOME)/.steam/steam/steamapps/common/Slay the Spire 2</Sts2Dir>
-    <Sts2Dir Condition="'$(Sts2Dir)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">$(HOME)/Library/Application Support/Steam/steamapps/common/Slay the Spire 2</Sts2Dir>
-    <!-- The game loads mods from "<folder of the executable>/mods": on macOS that is inside the app bundle. -->
-    <Sts2ModsDir Condition="'$(Sts2ModsDir)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">$(Sts2Dir)/SlayTheSpire2.app/Contents/MacOS/mods</Sts2ModsDir>
-    <Sts2ModsDir Condition="'$(Sts2ModsDir)' == ''">$(Sts2Dir)/mods</Sts2ModsDir>
   </PropertyGroup>
 
   <!--
@@ -32,6 +24,12 @@
     <Reference Include="sts2" HintPath="lib/sts2.dll" Private="False" />
     <PackageReference Include="GodotSharp" Version="4.5.1" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- compat/ is a separate project (optional BaseLib settings page); keep its sources out of this one. -->
+  <ItemGroup>
+    <Compile Remove="compat/**" />
+    <None Remove="compat/**" />
   </ItemGroup>
 
   <ItemGroup>

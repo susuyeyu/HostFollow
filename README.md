@@ -15,6 +15,8 @@
    | Linux | `~/.steam/steam/steamapps/common/Slay the Spire 2/mods/HostFollow/`（**必须是小写 `mods`**；Proton 也一样） |
    | macOS | `<游戏目录>/SlayTheSpire2.app/Contents/MacOS/mods/HostFollow/`（右键 SlayTheSpire2.app →「显示包内容」） |
 
+   文件夹里应有 `HostFollow.dll`、`HostFollow.json`、`HostFollow.BaseLibCompat.dll`（最后一个只在装了 BaseLib 时用来显示设置页面）。
+
    macOS 也可以在终端里先建好文件夹：
    ```
    mkdir -p "$HOME/Library/Application Support/Steam/steamapps/common/Slay the Spire 2/SlayTheSpire2.app/Contents/MacOS/mods"
@@ -45,6 +47,15 @@
 HostFollow 让主机在原版同步屏障里、紧接着 `SyncRngMessage` 之前发送这些数据，客户端收到后直接覆盖本地值，
 所以**当前要进入的房间**就已经和主机一致了。被纠正的内容会打到日志里（搜索 `[HostFollow]`）。
 
+### 3. 设置页面（需要 BaseLib，可选）
+装了 [BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127) 时，游戏的 **设置 → 模组配置** 里会出现 “Host Follow（跟随主机）”，可以单独开关：
+跟随主机的加载顺序、顺序不同时弹窗提示重启、当主机时发送房间数据、当客户端时采用主机数据、记录详细纠正信息。
+设置保存在 `<用户数据目录>/mod_configs/HostFollowBaseLibCompat.cfg`。
+
+不装 BaseLib 也完全正常，所有功能默认开启。实现方式：`HostFollow.dll` 不引用 BaseLib，
+只有检测到 BaseLib 已加载时才用反射加载同目录的 `HostFollow.BaseLibCompat.dll` 来注册设置页面；
+界面文字由代码直接提供（中文/英文跟随游戏语言），不需要 PCK。
+
 ## 限制
 - 已经在战斗中分歧的状态无法修复（游戏没有可用的战斗中途状态注入；原版客户端的“中途重连”也是关闭的）。
   HostFollow 做的是在每个房间入口防止分歧发生。
@@ -53,8 +64,9 @@ HostFollow 让主机在原版同步屏障里、紧接着 `SyncRngMessage` 之前
 
 ## 构建
 ```
-dotnet build -c Release
+dotnet build compat/HostFollow.BaseLibCompat.csproj -c Release
 ```
+会同时编译 `HostFollow.dll` 和可选的 `HostFollow.BaseLibCompat.dll`（BaseLib 引用来自 NuGet 包 `Alchyr.Sts2.BaseLib`，只在编译时使用）。
 编译不需要安装游戏：`lib/sts2.dll` 是用 JetBrains Refasmer 从游戏 `sts2.dll` 生成的**引用程序集**（只有公开的类型和方法签名，所有代码都已去掉），
 GodotSharp 4.5.1 和 Harmony 2.4.2 来自 NuGet，版本与游戏自带的一致。
 
@@ -85,3 +97,6 @@ git push origin v1.0.1
 - `src/RoomSync.cs` — 每个房间入口的主机数据同步
 - `src/Messages.cs` — 两个自定义网络消息
 - `src/Ui.cs` — 用游戏自带弹窗显示文字、对端能力检测
+- `src/Settings.cs` — 开关、设置页面文字、按需加载 BaseLib 附加组件
+- `compat/` — BaseLib 设置页面附加组件（`HostFollow.BaseLibCompat.dll`）
+- `Directory.Build.props` — 游戏路径（两个项目共用）

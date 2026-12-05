@@ -75,6 +75,10 @@ internal static class ModOrderSync
 
     public static void OnHostHandshake(ulong hostId, PeerVersionInfo info)
     {
+        if (!HfSettings.FollowHostModOrder)
+        {
+            return;
+        }
         int gen = ++_joinGeneration;
         _fullOrderReceived = false;
         _hostGameplay = info.gameplayAffectingMods?.Select(ParseId).ToList() ?? new List<string>();
@@ -169,6 +173,11 @@ internal static class ModOrderSync
             return;
         }
         _lastPromptSignature = signature;
+        if (!HfSettings.PromptRestart)
+        {
+            HfLog.Warn("Load order rewritten to match the host; it takes effect the next time the game starts (restart prompt disabled in settings).");
+            return;
+        }
         TaskHelper.RunSafely(PromptRestart(desired, local, missingLocally, exact));
     }
 

@@ -1,0 +1,13 @@
+<Project>
+  <!-- Shared by HostFollow.csproj and compat/HostFollow.BaseLibCompat.csproj -->
+  <PropertyGroup>
+    <!-- Game install folder (only used to auto-copy the build into the game's mods folder).
+         Override with: dotnet build -p:Sts2Dir="/path/to/Slay the Spire 2" -->
+    <Sts2Dir Condition="'$(Sts2Dir)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">D:\hjkh\steamapps\common\Slay the Spire 2</Sts2Dir>
+    <Sts2Dir Condition="'$(Sts2Dir)' == '' And $([MSBuild]::IsOSPlatform('Linux'))">$(HOME)/.steam/steam/steamapps/common/Slay the Spire 2</Sts2Dir>
+    <Sts2Dir Condition="'$(Sts2Dir)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">$(HOME)/Library/Application Support/Steam/steamapps/common/Slay the Spire 2</Sts2Dir>
+    <!-- The game loads mods from "<folder of the executable>/mods": on macOS that is inside the app bundle. -->
+    <Sts2ModsDir Condition="'$(Sts2ModsDir)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">$(Sts2Dir)/SlayTheSpire2.app/Contents/MacOS/mods</Sts2ModsDir>
+    <Sts2ModsDir Condition="'$(Sts2ModsDir)' == ''">$(Sts2Dir)/mods</Sts2ModsDir>
+  </PropertyGroup>
+</Project>

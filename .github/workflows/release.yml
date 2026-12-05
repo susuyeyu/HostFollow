@@ -27,13 +27,15 @@ jobs:
         with:
           dotnet-version: '9.0.x'
       - name: Build
-        run: dotnet build HostFollow.csproj -c Release -p:DeployToGame=false
+        # Builds HostFollow.dll and the optional BaseLib settings add-on (which references it).
+        run: dotnet build compat/HostFollow.BaseLibCompat.csproj -c Release -p:DeployToGame=false
       - name: Check output is platform-neutral (AnyCPU, no native code)
         shell: bash
         run: |
           test -f bin/Release/net9.0/HostFollow.dll
           test -f bin/Release/net9.0/HostFollow.json
-          if grep -aq "DllImport" bin/Release/net9.0/HostFollow.dll; then echo "::error::native interop found"; exit 1; fi
+          test -f compat/bin/Release/net9.0/HostFollow.BaseLibCompat.dll
+          if grep -aq "DllImport" bin/Release/net9.0/HostFollow.dll compat/bin/Release/net9.0/HostFollow.BaseLibCompat.dll; then echo "::error::native interop found"; exit 1; fi
 
   package:
     needs: build-check
@@ -68,7 +70,7 @@ jobs:
           cat HostFollow.json
 
       - name: Build
-        run: dotnet build HostFollow.csproj -c Release -p:DeployToGame=false -p:Version=${{ steps.ver.outputs.version }}
+        run: dotnet build compat/HostFollow.BaseLibCompat.csproj -c Release -p:DeployToGame=false -p:Version=${{ steps.ver.outputs.version }}
 
       - name: Package
         run: |
@@ -78,7 +80,7 @@ jobs:
           rm -rf dist && mkdir -p dist/player/HostFollow
 
           # 玩家安装包：解压后把 HostFollow 文件夹放进 <游戏>/mods
-          cp "$OUT/HostFollow.dll" "$OUT/HostFollow.json" dist/player/HostFollow/
+          cp "$OUT/HostFollow.dll" "$OUT/HostFollow.json" compat/bin/Release/net9.0/HostFollow.BaseLibCompat.dll dist/player/HostFollow/
           sed "s/{VERSION}/$VER/g" packaging/安装说明.txt > dist/player/安装说明.txt
           (cd dist/player && zip -r -X "../HostFollow-$VER.zip" .)
 
@@ -105,6 +107,7 @@ jobs:
           ## 功能
           - 跟随主机的 Mod 加载顺序：顺序不同时自动改成和主机一致，并提供"重启并重新加入"。
           - 每进一个房间都同步主机的战斗/事件/Boss/先古之民列表、问号房概率和已见过的事件，大家遇到同样的怪物。
+          - 装了 BaseLib 时，可以在游戏的「模组配置」页面里开关各项功能（不装 BaseLib 也能正常使用，全部默认开启）。
 
           适用游戏版本：v0.114.0　｜　支持系统：Windows、Linux（原生或 Proton）、macOS
           EOF

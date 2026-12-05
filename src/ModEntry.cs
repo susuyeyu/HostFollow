@@ -23,6 +23,7 @@ public static class ModEntry
         {
             new Harmony("hostfollow.sts2").PatchAll(typeof(ModEntry).Assembly);
             HfLog.Info("Loaded. Mod-order follow + per-room host sync active.");
+            BaseLibBridge.TryRegister();
         }
         catch (Exception e)
         {

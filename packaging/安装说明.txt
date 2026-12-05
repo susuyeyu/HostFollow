@@ -3,7 +3,7 @@ Host Follow（跟随主机） {VERSION}  —  杀戮尖塔2 联机辅助 Mod（�
 
 【安装】主机和所有客户端都要安装
 把压缩包里的 "HostFollow" 文件夹整个放进游戏的 mods 文件夹（没有就新建一个）。
-放好后应该是 mods/HostFollow/HostFollow.dll 和 mods/HostFollow/HostFollow.json。
+放好后应该是 mods/HostFollow/ 里有 HostFollow.dll、HostFollow.json、HostFollow.BaseLibCompat.dll。
 
   Windows
     Steam 库里右键 Slay the Spire 2 → 管理 → 浏览本地文件，在打开的文件夹里放：
@@ -32,6 +32,8 @@ Host Follow（跟随主机） {VERSION}  —  杀戮尖塔2 联机辅助 Mod（�
 2. 每进一个房间都跟随主机的数据：主机会同步每一幕的战斗/事件/Boss/先古之民列表、
    问号房概率和已见过的事件，大家进入同一个房间、遇到同样的怪物。
    每次纠正都会写进游戏日志，搜索 [HostFollow] 可以看到。
+3. 设置页面（可选）：装了 BaseLib 时，在 设置 → 模组配置 → Host Follow 里可以开关上面每一项。
+   不装 BaseLib 也能正常使用，所有功能默认开启。
 
 【卸载】
 删除 mods/HostFollow 文件夹即可。

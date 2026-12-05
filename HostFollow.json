@@ -3,7 +3,7 @@
   "name": "Host Follow (跟随主机)",
   "author": "HostFollow",
   "description": "Multiplayer helper. On join: compares your mod load order with the host's, rewrites it to match and offers a restart that rejoins automatically. In a run: before every room the host pushes its act encounter/event lists, unknown-room odds and seen events, and clients adopt them so everyone meets the same monsters. Install on host and clients.",
-  "version": "1.0.0",
+  "version":"1.0.2",
   "min_game_version": "0.114.0",
   "has_pck": false,
   "has_dll": true,

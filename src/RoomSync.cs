@@ -43,7 +43,7 @@ internal static class RoomSync
 
     public static void HostSend(INetGameService net, RunLobby lobby, RunState state)
     {
-        if (net is not INetHostGameService host)
+        if (!HfSettings.RoomSyncAsHost || net is not INetHostGameService host)
         {
             return;
         }
@@ -110,6 +110,10 @@ internal static class RoomSync
 
     private static void Apply(RunState state, ZzzHostFollowRoomSyncMessage msg)
     {
+        if (!HfSettings.RoomSyncAsClient)
+        {
+            return;
+        }
         List<string> fixes = new List<string>();
 
         if (msg.currentActIndex != state.CurrentActIndex)
@@ -166,7 +170,11 @@ internal static class RoomSync
             visited.UnionWith(hostVisited);
         }
 
-        if (fixes.Count > 0)
+        if (fixes.Count > 0 && !HfSettings.DetailedLog)
+        {
+            HfLog.Warn($"State differed from host before entering room; now following host ({fixes.Count} item(s)).");
+        }
+        else if (fixes.Count > 0)
         {
             HfLog.Warn("State differed from host before entering room; now following host:\n  " + string.Join("\n  ", fixes));
         }
