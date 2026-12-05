@@ -4,7 +4,7 @@
 
 ## 下载与安装（普通玩家看这里）
 
-1. 下载 **[HostFollow-v1.0.0.zip](https://github.com/susuyeyu/Dake-api/raw/main/release/HostFollow-v1.0.0.zip)**。
+1. 下载 **[HostFollow-v1.0.0.zip](https://github.com/susuyeyu/HostFollow/raw/main/release/HostFollow-v1.0.0.zip)**。
 2. 打开游戏目录：在 Steam 库里右键 Slay the Spire 2 → 管理 → 浏览本地文件。
 3. 没有 `mods` 文件夹就新建一个，然后把压缩包里的 `HostFollow` 文件夹整个放进去：
    ```
