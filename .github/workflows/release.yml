@@ -75,20 +75,12 @@ jobs:
           set -e
           VER="${{ steps.ver.outputs.tag }}"
           OUT=bin/Release/net9.0
-          rm -rf dist && mkdir -p dist/player/HostFollow dist/workshop
+          rm -rf dist && mkdir -p dist/player/HostFollow
 
           # 玩家安装包：解压后把 HostFollow 文件夹放进 <游戏>/mods
           cp "$OUT/HostFollow.dll" "$OUT/HostFollow.json" dist/player/HostFollow/
           sed "s/{VERSION}/$VER/g" packaging/安装说明.txt > dist/player/安装说明.txt
           (cd dist/player && zip -r -X "../HostFollow-$VER.zip" .)
-
-          # 创意工坊上传包：配合 megacrit/sts2-mod-uploader 使用
-          cp -r workshop_upload dist/workshop/workshop_upload
-          rm -rf dist/workshop/workshop_upload/content
-          mkdir -p dist/workshop/workshop_upload/content
-          cp "$OUT/HostFollow.dll" "$OUT/HostFollow.json" dist/workshop/workshop_upload/content/
-          jq --arg n "$VER" '.changeNote = ("Release " + $n)' workshop_upload/workshop.json > dist/workshop/workshop_upload/workshop.json
-          (cd dist/workshop && zip -r -X "../HostFollow-workshop-$VER.zip" workshop_upload)
 
           ls -la dist
 
@@ -109,7 +101,6 @@ jobs:
             - Windows：`<游戏目录>\mods\`
             - Linux：`~/.steam/steam/steamapps/common/Slay the Spire 2/mods/`（必须是小写 `mods`）
             - macOS：`<游戏目录>/SlayTheSpire2.app/Contents/MacOS/mods/`（右键 SlayTheSpire2.app →「显示包内容」）
-          - **HostFollow-workshop-__TAG__.zip**：创意工坊上传包（配合 [sts2-mod-uploader](https://github.com/megacrit/sts2-mod-uploader) 使用）。订阅工坊版本则三个系统都由 Steam 自动安装。
 
           ## 功能
           - 跟随主机的 Mod 加载顺序：顺序不同时自动改成和主机一致，并提供"重启并重新加入"。

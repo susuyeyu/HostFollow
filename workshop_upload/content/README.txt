@@ -1,2 +1,2 @@
 这里放 HostFollow.dll 和 HostFollow.json（不要放 .pdb）。
-CI 发版时会自动生成带最新文件的 HostFollow-workshop-vX.Y.Z.zip，下载解压即可直接上传。
+可以从 Releases 下载的 HostFollow-vX.Y.Z.zip 里的 HostFollow 文件夹复制，或本地编译后从 bin/Release/net9.0 复制。

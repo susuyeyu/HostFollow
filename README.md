@@ -70,9 +70,8 @@ refasmer -p --omit-non-api-members=true -o lib/sts2.dll "<游戏目录>\data_sts
 ## 自动发版（CI/CD）
 `.github/workflows/release.yml`：
 - 推送到 `main` 或提 PR：在 Windows、Linux、macOS 上各编译一遍检查，产物可在 Actions 页面下载。
-- 推送 `v` 开头的标签：自动编译、把版本号写进 `HostFollow.json`、打包，并发布 GitHub Release，附带两个文件：
-  - `HostFollow-vX.Y.Z.zip`：玩家安装包
-  - `HostFollow-workshop-vX.Y.Z.zip`：创意工坊上传包
+- 推送 `v` 开头的标签：自动编译、把版本号写进 `HostFollow.json`、打包，并发布 GitHub Release，附带玩家安装包：
+  - `HostFollow-vX.Y.Z.zip`（创意工坊上传包不在 Release 里发布，用仓库里的 `workshop_upload` 文件夹自己上传）
 - 带 `-` 的标签（如 `v1.1.0-beta.1`）会发布为预发布版。
 
 发一个新版本：
