@@ -198,5 +198,9 @@ internal static class MainMenuBaseLibPatch
     {
         BaseLibBridge.TryRegister();
         PokemonBeginRunFix.TryApply();
+        if (ModEntry.Harmony != null)
+        {
+            RitsuDebugTimingFix.TryApply(ModEntry.Harmony);
+        }
     }
 }

@@ -26,6 +26,7 @@ public static class ModEntry
             Harmony = new Harmony("hostfollow.sts2");
             Harmony.PatchAll(typeof(ModEntry).Assembly);
             PokemonBeginRunFix.TryApply();
+            RitsuDebugTimingFix.TryApply(Harmony);
             HfLog.Info("Loaded. Mod-order follow + per-room host sync active.");
             BaseLibBridge.TryRegister();
         }

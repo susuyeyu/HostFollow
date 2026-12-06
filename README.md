@@ -68,6 +68,12 @@ PokemonTrainerMod 会把主机的开局设置（难度、名人堂等）附在�
 HostFollow 检测到这种情况时会替 PokemonTrainerMod 把设置补发出去（**只需要主机装 HostFollow**），日志里会写
 `appended the host's settings on its behalf`。没装 PokemonTrainerMod 时这个修复不启用。
 
+### 4b. 兼容修复：RitsuLib 调试命令（秒杀、改血量、加卡等）
+RitsuLib 的调试命令收到就立刻执行，敌人回合中也一样。敌人回合在每台电脑上各自播放，
+所以在敌人回合用“秒杀全部敌人”之类的命令时，主机和客户端会在不同时刻执行，下一次状态校验就分歧了。
+HostFollow（v1.0.5 起）让敌人回合中收到的调试命令**等到玩家回合开始再执行**，双方在同一个时间点生效。
+**主机和客户端都要装 v1.0.5** 才有效。在自己的回合用调试命令一直是安全的。
+
 ### 5. 同步主机的 Mod 设置（加入时弹窗，可自选）
 有人加入时，主机把自己的 Mod 设置文件发给装了 HostFollow（v1.0.3 及以上）的客户端：
 - `<用户数据目录>/mod_configs/*.cfg`（使用 BaseLib 设置页面的 Mod，比如宝可梦训练家、Loadout）
@@ -123,6 +129,7 @@ git push origin v1.0.1
 - `src/Messages.cs` — 两个自定义网络消息
 - `src/Ui.cs` — 用游戏自带弹窗显示文字、对端能力检测
 - `src/PokemonBeginRunFix.cs` — PokemonTrainerMod + RitsuLib 兼容修复
+- `src/RitsuDebugTimingFix.cs` — RitsuLib 调试命令在敌人回合中延后到玩家回合执行
 - `src/ModSettingsSync.cs` — 主机 Mod 设置同步和加入时的弹窗
 - `src/Settings.cs` — 开关、设置页面文字、按需加载 BaseLib 附加组件
 - `compat/` — BaseLib 设置页面附加组件（`HostFollow.BaseLibCompat.dll`）
